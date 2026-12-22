@@ -1,0 +1,36 @@
+name: Unpack portfolio
+on:
+  push:
+    paths:
+      - '.github/workflows/unpack.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and clean up
+        run: |
+          set -e
+          mkdir -p /tmp/unpack
+          unzip -o prince-zain-deploy.zip -d /tmp/unpack
+          INDEX=$(find /tmp/unpack -name index.html | head -n 1)
+          test -n "$INDEX"
+          SRC=$(dirname "$INDEX")
+          cp -a "$SRC"/. ./
+          if [ ! -f Zain-Ullah-CV.pdf ]; then
+            PDF=$(find /tmp/unpack -name 'Zain-Ullah-CV.pdf' | head -n 1)
+            test -n "$PDF"
+            cp "$PDF" ./Zain-Ullah-CV.pdf
+          fi
+          rm -rf __MACOSX
+          test -f index.html
+          test -f Zain-Ullah-CV.pdf
+          rm -f prince-zain-deploy.zip .github/workflows/unpack.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Deploy Prince Zain portfolio'
+          git push
